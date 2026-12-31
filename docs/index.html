@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rustalgia, photos et vidéos pour Windows</title>
+<meta name="description" content="Photothèque et lecteur vidéo natifs pour Windows, écrits en Rust. Amélioration des photos par IA, sur votre PC.">
+<link rel="icon" href="img/icon.png">
+<style>
+@font-face{font-family:Serif;src:url(InstrumentSerif-Regular.ttf);font-display:swap}
+@font-face{font-family:Sans;src:url(InstrumentSans.ttf);font-weight:400 700;font-display:swap}
+:root{--bg:#141211;--panel:#1b1816;--line:#3b332e;--text:#f2eae1;--muted:#a79a8f;--rust:#e07a45;--patina:#7dbba8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 Sans,system-ui,sans-serif}
+.w{max-width:1160px;margin:auto;padding:0 24px}
+header{padding:72px 0 40px;display:grid;gap:18px;justify-items:start}
+h1{font:400 clamp(64px,13vw,148px)/.9 Serif,serif;color:var(--rust);margin:0;letter-spacing:-.02em}
+h2{font:400 clamp(30px,4vw,44px)/1.1 Serif,serif;margin:0 0 12px;text-wrap:balance}
+header p{font-size:21px;max-width:36em;margin:0}
+.b{display:inline-block;background:var(--rust);color:#1d0f07;font-weight:600;text-decoration:none;padding:13px 22px;border-radius:8px;margin-right:18px}
+a{color:var(--rust)}a:focus-visible{outline:2px solid var(--patina);outline-offset:3px}
+img{display:block;width:100%;height:auto;border-radius:6px;border:1px solid var(--line)}
+section{display:grid;grid-template-columns:5fr 8fr;gap:44px;align-items:center;padding:56px 0;border-top:1px solid var(--line)}
+section p{color:var(--muted);margin:0 0 12px}
+section:nth-of-type(even)>div{order:2}
+.n{color:var(--patina)}
+footer{border-top:1px solid var(--line);padding:32px 0 60px;color:var(--muted);font-size:15px}
+@media(max-width:800px){section{grid-template-columns:1fr;gap:22px}section:nth-of-type(even)>div{order:0}header{padding-top:44px}}
+</style>
+</head>
+<body><div class="w">
+<header>
+<h1>Rustalgia</h1>
+<p>Vos photos et vos vidéos dans un seul logiciel Windows, léger et natif. Rien ne quitte votre PC.</p>
+<div><a class="b" href="https://github.com/mathisadv-cpu/rustalgia/releases/latest">Télécharger pour Windows</a><a href="https://github.com/mathisadv-cpu/rustalgia">Code source</a></div>
+</header>
+<img src="img/galerie.webp" alt="Galerie de Rustalgia : photos rangées par date, réglette des années à droite" width="1700" height="1074">
+<main>
+<section><div><h2>Des photos plus nettes, à la demande</h2><p>Activez l'amélioration par IA : le bruit s'efface, les contours se précisent et les petites images s'agrandissent jusqu'à 4 fois.</p><p class="n">Le calcul se fait sur votre carte graphique. Un bouton compare avec l'original.</p></div><img loading="lazy" src="img/ia.webp" alt="Photo ouverte avec l'amélioration IA active" width="1700" height="1074"></section>
+<section><div><h2>Un vrai lecteur vidéo</h2><p>MKV, MP4, AVI, WebM, MOV… Changez de piste audio, de sous-titres ou de source, décalez-les, sautez de chapitre en chapitre.</p><p class="n">Décodage par la carte graphique et reprise là où vous étiez.</p></div><img loading="lazy" src="img/video.webp" alt="Lecture d'une vidéo avec le panneau des sous-titres" width="1700" height="1074"></section>
+<section><div><h2>Retoucher sans rien perdre</h2><p>Lumière, couleurs, cadrage, dessin et ambiances. Chaque retouche crée une copie : l'original n'est jamais modifié.</p></div><img loading="lazy" src="img/retouche.webp" alt="Panneau de retouche, ambiance Rouille" width="1700" height="1074"></section>
+<section><div><h2>Retrouver une photo</h2><p>Par lieu, date, appareil, album ou nom. Les lieux sont reconnus sans connexion, à partir des coordonnées enregistrées dans la photo.</p></div><img loading="lazy" src="img/explorer.webp" alt="Page Explorer avec lieux et appareils" width="1700" height="1074"></section>
+</main>
+<footer>Windows 10 et 11, 64 bits. Installateur non signé : SmartScreen peut demander une confirmation. Logiciel libre sous licence MIT, <a href="https://github.com/mathisadv-cpu/rustalgia/blob/main/THIRD-PARTY.md">composants tiers</a>.</footer>
+</div></body></html>
