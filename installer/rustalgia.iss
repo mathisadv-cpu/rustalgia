@@ -56,7 +56,7 @@ Root: HKA; Subkey: "Software\Classes\.{#E}\OpenWithProgids"; ValueType: string; 
 Root: HKA; Subkey: "Software\Rustalgia\Capabilities\FileAssociations"; ValueType: string; ValueName: ".{#E}"; ValueData: "Rustalgia.Media"
   #expr Exts = Copy(Exts, Pos(" ", Exts) + 1)
 #endsub
-#define Exts "jpg jpeg png gif webp bmp tif tiff heic heif avif dng cr2 cr3 nef arw mp4 m4v mkv webm mov avi wmv flv mpg mpeg m2ts mts ts vob ogv 3gp "
+#define Exts "jpg jpeg jpe jfif png gif webp bmp tif tiff ico tga qoi hdr heic heif avif jxl dng cr2 cr3 nef arw orf rw2 raf pef srw mp4 m4v mkv webm mov avi wmv flv f4v mpg mpeg m2v m2ts mts ts vob ogv ogm 3gp 3g2 asf rm rmvb divx mxf dv mpv y4m wtv nut "
 #for {0; Len(Exts) > 0; 0} Assoc
 [Run]
 Filename: "{app}\rustalgia.exe"; Description: "{cm:LaunchProgram,Rustalgia}"; Flags: nowait postinstall skipifsilent

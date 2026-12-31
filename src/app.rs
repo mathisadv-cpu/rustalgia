@@ -66,6 +66,7 @@ enum Act {
     OpenFile,
     FindDuplicates,
     Rescan,
+    Defaults,
 }
 
 struct Cell {
@@ -111,6 +112,7 @@ pub struct App {
     viewer: Option<Viewer>,
     scan: Arc<ScanState>,
     upd: update::Shared,
+    defaults: Option<(std::time::Instant, crate::defaults::Status)>,
     toast: Option<(String, f64)>,
     modal: Option<Modal>,
     dups: Option<Vec<Vec<i64>>>,
@@ -142,7 +144,7 @@ impl App {
         let mut a = Self {
             thumbs: Thumbs::new(ctx), db, saved: set.clone(), set, save_at: 0.0, media: vec![], index: HashMap::new(), albums: vec![],
             rev: 0, reload_at: 0.0, view: View::Gallery, search: String::new(), sel: HashSet::new(), anchor: None,
-            layout: Layout::default(), ai: None, viewer: None, scan: Arc::default(), upd: Default::default(), toast: None,
+            layout: Layout::default(), ai: None, viewer: None, scan: Arc::default(), upd: Default::default(), defaults: None, toast: None,
             modal: None, dups: None, jobs: crossbeam_channel::unbounded(), dup_running: false, scroll_to: None, cjk: false, trim_at: f64::MAX, cjk_rev: 0,
         };
         a.reload();
@@ -799,6 +801,22 @@ impl App {
                 ui.add_space(14.0);
                 ui.label(RichText::new(t).font(theme::serif(24.0)));
             };
+            h(ui, "Application par défaut");
+            // Relu régulièrement : le choix se fait dans la fenêtre des paramètres Windows.
+            if self.defaults.as_ref().is_none_or(|d| d.0.elapsed().as_secs() >= 2) {
+                self.defaults = Some((std::time::Instant::now(), crate::defaults::status()));
+            }
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs(2));
+            let st = &self.defaults.as_ref().unwrap().1;
+            if ui.button("Ouvrir photos et vidéos avec Rustalgia").clicked() { acts.push(Act::Defaults) }
+            ui.label(theme::muted("Windows affiche alors la page de Rustalgia : cliquez sur un format, puis choisissez Rustalgia."));
+            for (name, all, left) in [("Photos", media::PHOTO_EXT.len(), &st.photos), ("Vidéos", media::VIDEO_EXT.len(), &st.videos)] {
+                if left.is_empty() {
+                    ui.label(format!("{name} : tous les formats s'ouvrent avec Rustalgia"));
+                } else {
+                    ui.label(format!("{name} : {} sur {all} formats", all - left.len())).on_hover_text(format!("Restent : {}", left.join(", ")));
+                }
+            }
             h(ui, "Qualité des photos");
             if theme::switch(ui, &mut self.set.ai_enabled, "Amélioration par IA",
                 "Restaure et agrandit les photos ouvertes jusqu'à 4×, avec Real-ESRGAN. Tout se passe sur ce PC, sur la carte graphique si elle le permet.")
@@ -992,6 +1010,7 @@ impl App {
                 // explorer.exe exige que les guillemets entourent seulement le chemin.
                 let _ = std::process::Command::new("explorer.exe").raw_arg(format!("/select,\"{}\"", p.to_string_lossy())).spawn();
             }
+            Act::Defaults => if !crate::defaults::open_settings() { err = Err("Les paramètres Windows ne se sont pas ouverts".into()) },
             Act::Print(p) => unsafe {
                 use windows::{Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL}, core::{HSTRING, w}};
                 let r = ShellExecuteW(None, w!("print"), &HSTRING::from(p.as_path()), None, None, SW_SHOWNORMAL);

@@ -2,6 +2,7 @@
 mod ai;
 mod app;
 mod db;
+mod defaults;
 mod edit;
 mod media;
 mod mpv;

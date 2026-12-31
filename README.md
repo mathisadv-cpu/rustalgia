@@ -13,6 +13,8 @@ Vos fichiers restent où ils sont : Rustalgia indexe vos dossiers, sans compte n
 
 **Photos.** Zoom, bande de vignettes, diaporama, informations EXIF, impression, fond d'écran, collage. Retouche (lumière, couleurs, cadrage, ambiances, dessin) toujours enregistrée dans une copie.
 
+**Application par défaut.** Un bouton dans les paramètres ouvre la page de Rustalgia dans les réglages Windows, où l'on choisit les formats à lui confier (Windows réserve ce choix à l'utilisateur).
+
 **Amélioration IA.** À activer dans les paramètres : Real-ESRGAN restaure et agrandit les photos sur votre PC, par la carte graphique (DirectML) ou, à défaut, le processeur. Bouton « Comparer » et export en grand.
 
 **Vidéo.** Moteur mpv/FFmpeg : MKV, MP4, AVI, WebM, MOV, WMV, TS… Pistes vidéo, audio et sous-titres, sous-titres externes, décalages, chapitres, vitesse, boucle A-B, image par image, capture, flux réseau, reprise de lecture.
