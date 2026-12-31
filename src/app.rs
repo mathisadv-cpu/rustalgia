@@ -819,18 +819,24 @@ impl App {
             }
             h(ui, "Qualité des photos");
             if theme::switch(ui, &mut self.set.ai_enabled, "Amélioration par IA",
-                "Restaure et agrandit les photos ouvertes jusqu'à 4×, avec Real-ESRGAN. Tout se passe sur ce PC, sur la carte graphique si elle le permet.")
+                "Restaure et agrandit les photos ouvertes jusqu'à 4×. Tout se passe sur ce PC, sur la carte graphique si elle le permet.")
                 && !self.set.ai_enabled
             {
                 self.ai = None;
             }
             ui.add_enabled_ui(self.set.ai_enabled, |ui| {
                 ui.horizontal(|ui| {
+                    ui.label(theme::muted("Modèle"));
+                    ui.radio_value(&mut self.set.ai_deep, true, "Poussé").on_hover_text("Recrée la matière : peau, cheveux, tissu, pierre. Carte graphique conseillée.");
+                    ui.radio_value(&mut self.set.ai_deep, false, "Rapide").on_hover_text("Nettoie et affine les contours, plusieurs fois plus vite.");
+                });
+                ui.horizontal(|ui| {
                     ui.label(theme::muted("Intensité"));
                     ui.add(egui::Slider::new(&mut self.set.ai_strength, 0.2..=1.0).custom_formatter(|v, _| format!("{:.0} %", v * 100.0)));
                 });
             });
             h(ui, "Vidéo");
+            theme::switch(ui, &mut self.set.video_ai, "Amélioration par IA des vidéos", "Affine les contours et efface les défauts de compression pendant la lecture, jusqu'au 1440p. Se coupe seule si la lecture ralentit.");
             theme::switch(ui, &mut self.set.hq_video, "Rendu haute qualité", "Mise à l'échelle Lanczos et réduction des aplats. À couper sur un PC modeste.");
             theme::switch(ui, &mut self.set.hwdec, "Décodage par la carte graphique", "Plus fluide en 4K et moins gourmand.");
             theme::switch(ui, &mut self.set.resume, "Reprendre où je m'étais arrêté", "Pour les vidéos de plus d'une minute.");

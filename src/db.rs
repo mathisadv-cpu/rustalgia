@@ -77,6 +77,9 @@ pub struct Settings {
     pub filter: Option<bool>,
     pub ai_enabled: bool,
     pub ai_strength: f32,
+    /// Modèle poussé (détail recréé) plutôt que le modèle rapide.
+    pub ai_deep: bool,
+    pub video_ai: bool,
     pub hq_video: bool,
     pub hwdec: bool,
     pub resume: bool,
@@ -99,6 +102,8 @@ impl Default for Settings {
             filter: None,
             ai_enabled: false,
             ai_strength: 0.85,
+            ai_deep: true,
+            video_ai: false,
             hq_video: true,
             hwdec: true,
             resume: true,

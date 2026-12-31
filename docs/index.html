@@ -23,6 +23,7 @@ section{display:grid;grid-template-columns:5fr 8fr;gap:44px;align-items:center;p
 section p{color:var(--muted);margin:0 0 12px}
 section:nth-of-type(even){grid-template-columns:8fr 5fr}section:nth-of-type(even)>div{order:2}
 .n{color:var(--patina)}
+.s{overflow-x:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:13px 10px;border-bottom:1px solid var(--line);font-weight:400;white-space:nowrap}tbody th{text-align:left;color:var(--muted);white-space:normal}thead th{font-size:15px;color:var(--muted)}.g{color:var(--patina);font-weight:600}.s p{font-size:14px;margin:14px 0 0}
 footer{border-top:1px solid var(--line);padding:32px 0 60px;color:var(--muted);font-size:15px}
 @media(max-width:800px){section,section:nth-of-type(even){grid-template-columns:1fr;gap:22px}section:nth-of-type(even)>div{order:0}header{padding-top:44px}}
 </style>
@@ -35,8 +36,16 @@ footer{border-top:1px solid var(--line);padding:32px 0 60px;color:var(--muted);f
 </header>
 <img src="img/galerie.webp" alt="Galerie de Rustalgia : photos rangées par date, réglette des années à droite" width="1498" height="947">
 <main>
-<section><div><h2>Des photos plus nettes, à la demande</h2><p>Activez l'amélioration par IA : le bruit s'efface, les contours se précisent et les petites images s'agrandissent jusqu'à 4 fois.</p><p class="n">Le calcul se fait sur votre carte graphique. Un bouton compare avec l'original.</p></div><img loading="lazy" src="img/ia.webp" alt="Photo ouverte avec l'amélioration IA active" width="1498" height="947"></section>
-<section><div><h2>Un vrai lecteur vidéo</h2><p>MKV, MP4, AVI, WebM, MOV… Changez de piste audio, de sous-titres ou de source, décalez-les, sautez de chapitre en chapitre.</p><p class="n">Décodage par la carte graphique et reprise là où vous étiez.</p></div><img loading="lazy" src="img/video.webp" alt="Lecture d'une vidéo avec le panneau des sous-titres" width="1498" height="947"></section>
+<section><div><h2>Des photos plus nettes, à la demande</h2><p>L'IA recrée la matière, nettoie les défauts de compression et agrandit jusqu'à 4 fois, sans déformer. À gauche, une petite photo agrandie normalement ; à droite, la même dans Rustalgia.</p><p class="n">Le calcul se fait sur votre carte graphique. Un bouton compare avec l'original.</p></div><img src="img/avant-apres.webp" width="1280" height="560" loading="lazy" alt="Le même perroquet, flou à gauche, net et détaillé à droite"></section>
+<section><div><h2>Un vrai lecteur vidéo</h2><p>MKV, MP4, AVI, WebM, MOV… Changez de piste audio, de sous-titres ou de source, décalez-les, sautez de chapitre en chapitre.</p><p class="n">Décodage par la carte graphique et reprise là où vous étiez.</p><p>Un petit réseau de neurones peut aussi affiner l'image pendant la lecture.</p></div><img loading="lazy" src="img/video.webp" alt="Lecture d'une vidéo avec le panneau des sous-titres" width="1498" height="947"></section>
+<section class="t"><div><h2>Moins de mémoire que Microsoft Photos</h2><p>La même photo, la même taille de fenêtre, le même PC.</p><p>Rustalgia utilise plus de mémoire graphique : elle garde les photos voisines prêtes pour passer de l'une à l'autre sans attente.</p></div><div class="s"><table><thead><tr><th></th><th scope="col">Rustalgia</th><th scope="col">Photos</th></tr></thead><tbody>
+<tr><th scope="row">Mémoire vive propre</th><td class="g">131 Mo</td><td>219 Mo</td></tr>
+<tr><th scope="row">Avec les bibliothèques partagées</th><td class="g">163 Mo</td><td>405 Mo</td></tr>
+<tr><th scope="row">Mémoire graphique</th><td>332 Mo</td><td class="g">204 Mo</td></tr>
+<tr><th scope="row">Place sur le disque</th><td class="g">190 Mo</td><td>881 Mo</td></tr>
+<tr><th scope="row">Lecteur vidéo complet</th><td class="g">oui</td><td>non</td></tr>
+<tr><th scope="row">IA sur les vidéos</th><td class="g">oui</td><td>non</td></tr>
+</tbody></table><p>Médiane de trois ouvertures, IA désactivée. Windows 11, Radeon RX 9070 XT, Rustalgia 0.1.3, Photos 2026.11090.</p></div></section>
 <section><div><h2>Retoucher sans rien perdre</h2><p>Lumière, couleurs, cadrage, dessin et ambiances. Chaque retouche crée une copie : l'original n'est jamais modifié.</p></div><img loading="lazy" src="img/retouche.webp" alt="Panneau de retouche, ambiance Rouille" width="1498" height="947"></section>
 <section><div><h2>Retrouver une photo</h2><p>Par lieu, date, appareil, album ou nom. Les lieux sont reconnus sans connexion, à partir des coordonnées enregistrées dans la photo.</p></div><img loading="lazy" src="img/explorer.webp" alt="Page Explorer avec lieux et appareils" width="1498" height="947"></section>
 </main>

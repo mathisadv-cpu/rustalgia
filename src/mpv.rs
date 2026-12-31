@@ -325,6 +325,25 @@ pub struct Player {
     pub error: Option<String>,
     pub loaded: bool,
     pub ended: bool,
+    pub ai_on: bool,
+    ai_tired: bool,
+    ai_since: f64,
+    ai_drops: f64,
+    ai_slow: u8,
+}
+
+/// mpv ne lit les shaders que depuis un fichier.
+fn shader() -> std::io::Result<PathBuf> {
+    let (name, code) = ("ArtCNN_C4F16_DS.glsl", include_str!("../assets/shaders/ArtCNN_C4F16_DS.glsl"));
+    // D'origine, le réseau ne tourne que si l'image est agrandie ; ici il sert aussi à nettoyer.
+    let code = code.replace("/ 1.3 >", "/ 0.5 >");
+    let dir = crate::db::data_dir().join("shaders");
+    let p = dir.join(name);
+    if std::fs::read_to_string(&p).ok().as_deref() != Some(&code) {
+        std::fs::create_dir_all(&dir)?;
+        std::fs::write(&p, code)?;
+    }
+    Ok(p)
 }
 
 impl Player {
@@ -369,13 +388,52 @@ impl Player {
         Ok(Self {
             core, render, cb, gl, target: None, tex: None, props: HashMap::new(), tracks: vec![], chapters: vec![],
             error: None, loaded: false, ended: false,
+            ai_on: false, ai_tired: false, ai_since: 0.0, ai_drops: 0.0, ai_slow: 0,
         })
+    }
+
+    /// Règle l'IA vidéo selon la définition, et la coupe si des images sont perdues. Renvoie un message éventuel.
+    pub fn tune(&mut self, wanted: bool, now: f64) -> Option<&'static str> {
+        if !wanted {
+            self.ai_tired = false;
+        }
+        let px = self.f("dwidth") * self.f("dheight");
+        if !self.loaded || px < 1.0 {
+            self.ai_since = now;
+            return None;
+        }
+        // Au-delà du 1440p, l'image a déjà plus de points que la plupart des écrans.
+        let on = wanted && px <= 4.0e6 && !self.ai_tired;
+        let drops = self.f("frame-drop-count");
+        let mut msg = None;
+        if on != self.ai_on {
+            self.ai_on = on;
+            self.core.cmd(&["change-list", "glsl-shaders", "clr", ""], false).ok();
+            if on {
+                match shader() {
+                    Ok(p) => drop(self.core.cmd(&["change-list", "glsl-shaders", "append", &p.to_string_lossy()], false)),
+                    Err(e) => eprintln!("shader : {e}"),
+                }
+            }
+            (self.ai_since, self.ai_drops, self.ai_slow) = (now + 3.0, drops, 0);
+        } else if on && now - self.ai_since > 2.0 {
+            // Trois fenêtres de suite avec plus de 10 % d'images perdues : la carte graphique ne suit pas.
+            let lost = (drops - self.ai_drops) / ((now - self.ai_since) * self.f("estimated-vf-fps").max(10.0));
+            self.ai_slow = if lost > 0.1 && !self.yes("pause") { self.ai_slow + 1 } else { 0 };
+            if self.ai_slow >= 3 {
+                self.ai_tired = true;
+                msg = Some("IA vidéo coupée pour rester fluide");
+            }
+            (self.ai_since, self.ai_drops) = (now, drops);
+        }
+        msg
     }
 
     pub fn load(&mut self, url: &str, start: f64) {
         self.error = None;
         self.loaded = false;
         self.ended = false;
+        self.ai_tired = false;
         self.set("start", &format!("{start}"));
         self.set("pause", "no");
         for (k, v) in [("sub-delay", "0"), ("audio-delay", "0"), ("ab-loop-a", "no"), ("ab-loop-b", "no"), ("vid", "auto"), ("aid", "auto"), ("sid", "auto")] {

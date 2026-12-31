@@ -408,7 +408,7 @@ impl Viewer {
                             self.ai_asked = Some(key);
                             self.ai_error = None;
                             a.send(ai::Job {
-                                generation: self.ai_gen, media: 0, image: l.image.clone(), region, strength: env.set.ai_strength,
+                                generation: self.ai_gen, media: 0, image: l.image.clone(), region, strength: env.set.ai_strength, deep: env.set.ai_deep,
                                 budget: ai::VIEW_BUDGET, save_to: None,
                             });
                         } else {
@@ -436,7 +436,9 @@ impl Viewer {
             ctx.request_repaint_after_secs(0.5);
         }
         self.top_bar(ui, stage, env, ask);
-        self.arrows(ui, stage, env, ask);
+        if let Some(d) = self.arrows(ui, stage) {
+            self.go(d, env, ask);
+        }
         self.photo_bar(ui, stage, env, holding, ask);
         if strip > 0.0 {
             self.filmstrip(ui, Rect::from_min_max(pos2(stage.left(), stage.bottom() - 52.0 - strip), stage.max - vec2(0.0, 52.0)), env, ask);
@@ -497,7 +499,7 @@ impl Viewer {
                         ask.push(Ask::Toast("Export IA en cours…".into()));
                         a.send(ai::Job {
                             generation: 0, media: self.item().id.unwrap_or(0), image: l.image.clone(),
-                            region: [0, 0, l.image.width(), l.image.height()], strength: env.set.ai_strength,
+                            region: [0, 0, l.image.width(), l.image.height()], strength: env.set.ai_strength, deep: env.set.ai_deep,
                             budget: ai::EXPORT_BUDGET, save_to: Some(out),
                         });
                     }
@@ -616,21 +618,31 @@ impl Viewer {
         }
     }
 
-    fn arrows(&mut self, ui: &mut Ui, stage: Rect, env: &Env, ask: &mut Vec<Ask>) {
+    fn arrows(&self, ui: &mut Ui, stage: Rect) -> Option<isize> {
+        let mut step = None;
         for (d, g, x, tip) in [(-1isize, ic::CARET_LEFT, stage.left() + 34.0, "Précédent"), (1, ic::CARET_RIGHT, stage.right() - 34.0, "Suivant")] {
             let n = self.i as isize + d;
             if n < 0 || n as usize >= self.items.len() {
                 continue;
             }
-            let r = Rect::from_center_size(pos2(x, stage.center().y), Vec2::splat(44.0));
-            let resp = ui.interact(r, ui.scope_id().with(tip), Sense::click()).on_hover_text(tip);
+            // Cachée tant que la souris n'approche pas de ce bord.
+            let r = Rect::from_center_size(pos2(x, stage.center().y), vec2(56.0, 120.0));
+            let resp = ui.interact(r, ui.scope_id().with(tip), Sense::click());
+            let near = ui.input(|i| i.pointer.hover_pos()).is_some_and(|q| {
+                stage.contains(q) && (q.x - x).abs() < (stage.width() * 0.16).max(70.0) && (q.y - stage.center().y).abs() < stage.height() * 0.38
+            });
+            let a = ui.ctx().animate_bool(resp.id, near);
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tip));
-            ui.painter().circle_filled(r.center(), 22.0, Color32::from_black_alpha(if resp.hovered() { 210 } else { 120 }));
-            ui.painter().text(r.center(), Align2::CENTER_CENTER, g, theme::sans(20.0), theme::NIGHT.text);
+            if a > 0.0 {
+                let on = resp.hovered();
+                ui.painter().circle_filled(r.center(), 22.0, Color32::from_black_alpha((a * if on { 200.0 } else { 90.0 }) as u8));
+                ui.painter().text(r.center(), Align2::CENTER_CENTER, g, theme::sans(20.0), theme::NIGHT.text.gamma_multiply(a * if on { 1.0 } else { 0.7 }));
+            }
             if resp.clicked() {
-                self.go(d, env, ask);
+                step = Some(d);
             }
         }
+        step
     }
 
     // ------------------------------------------------------------------ vidéo
@@ -655,6 +667,9 @@ impl Viewer {
                 }
             }
             p.poll();
+            if let Some(t) = p.tune(env.set.video_ai, now) {
+                self.osd = Some((t.into(), now + 3.0));
+            }
             if let Some(e) = p.error.take() {
                 self.video_error = Some(e);
             }
@@ -708,6 +723,9 @@ impl Viewer {
             return;
         }
         ctx.request_repaint_after_secs(0.25);
+        if let Some(d) = self.arrows(ui, stage) {
+            self.go(d, env, ask);
+        }
         self.top_bar(ui, stage, env, ask);
         self.controls(ui, stage, env, now, ask);
     }
@@ -805,6 +823,7 @@ impl Viewer {
                     ] {
                         if icon(ui, g, t, self.panel == k).clicked() { panel = Some(k) }
                     }
+                    if icon(ui, ic::SPARKLE, "Amélioration IA de la vidéo (I)", env.set.video_ai).clicked() { env.set.video_ai = !env.set.video_ai }
                     if ui.available_width() > 200.0 {
                         if icon(ui, ic::CAMERA, "Capturer l'image (C)", false).clicked() { cmd(&["capture"]) }
                         let tip = match ab { (None, _) => "Boucle A-B : marquer le début", (Some(_), None) => "Boucle A-B : marquer la fin", _ => "Annuler la boucle A-B" };
@@ -995,7 +1014,7 @@ impl Viewer {
                 ui.add_space(10.0);
                 let (w, h) = p.size();
                 let hw = match p.str("hwdec-current") { "" | "no" => "processeur".into(), s => format!("carte graphique ({s})") };
-                ui.label(theme::muted(format!("{w}×{h} à {:.0} images/s, décodage : {hw}, images perdues : {}", p.f("estimated-vf-fps"), p.f("frame-drop-count"))));
+                ui.label(theme::muted(format!("{w}×{h} à {:.0} images/s, décodage : {hw}, images perdues : {}{}", p.f("estimated-vf-fps"), p.f("frame-drop-count"), if p.ai_on { ", IA active" } else { "" })));
             }
             _ => {}
         }
@@ -1301,6 +1320,7 @@ impl Viewer {
         if k(Key::ArrowDown) { self.volume(-5.0, env, now) }
         if k(Key::N) || k(Key::PageDown) { return self.go(1, env, ask) }
         if k(Key::P) || k(Key::PageUp) { return self.go(-1, env, ask) }
+        if k(Key::I) { env.set.video_ai = !env.set.video_ai }
         if k(Key::C) { self.capture(ask) }
         let Some(p) = &self.player else { return };
         if k(Key::M) { p.cmd(&["cycle", "mute"]) }
@@ -1339,5 +1359,49 @@ fn checker(p: &egui::Painter, r: Rect, i: &RgbaImage) {
     let (w, h) = (i.width() - 1, i.height() - 1);
     if [(0, 0), (w, 0), (0, h), (w, h)].iter().any(|(x, y)| i.get_pixel(*x, *y)[3] < 255) {
         p.rect_filled(r, 0, Color32::from_gray(48));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Les flèches n'apparaissent que près de leur bord, et un clic change d'élément, photo ou vidéo.
+    #[test]
+    fn edge_arrows() {
+        let it = |s: &str, kind| Item { id: None, src: s.into(), kind };
+        let mut v = Viewer::new(vec![it("a.jpg", Kind::Photo), it("b.mp4", Kind::Video), it("c.jpg", Kind::Photo)], 1);
+        let ctx = egui::Context::default();
+        let screen = Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 600.0));
+        let mut t = 0.0;
+        let mut frame = |v: &mut Viewer, events: Vec<egui::Event>| {
+            t += 0.5;
+            let input = egui::RawInput { screen_rect: Some(screen), time: Some(t), events, ..Default::default() };
+            let mut out = ctx.run_ui(input, |ui| {
+                if let Some(d) = v.arrows(ui, screen) {
+                    v.i = (v.i as isize + d) as usize;
+                }
+            });
+            out.textures_delta.clear();
+            out.shapes.iter().filter(|s| matches!(s.shape, egui::Shape::Circle(_))).count()
+        };
+        let to = |x: f32| vec![egui::Event::PointerMoved(pos2(x, 300.0))];
+        let click = |x: f32, pressed| vec![egui::Event::PointerButton { pos: pos2(x, 300.0), button: egui::PointerButton::Primary, pressed, modifiers: Default::default() }];
+        let mut shown = |v: &mut Viewer, x: f32| {
+            for _ in 0..3 { frame(v, to(x)); }
+            frame(v, vec![])
+        };
+        assert_eq!(shown(&mut v, 500.0), 0);
+        assert_eq!(shown(&mut v, 120.0), 1);
+        assert_eq!(shown(&mut v, 966.0), 1);
+        frame(&mut v, click(966.0, true));
+        frame(&mut v, click(966.0, false));
+        assert_eq!(v.i, 2);
+        for _ in 0..2 {
+            frame(&mut v, to(34.0));
+            frame(&mut v, vec![]);
+            frame(&mut v, click(34.0, true));
+            frame(&mut v, click(34.0, false));
+        }
+        assert_eq!(v.i, 0);
     }
 }
