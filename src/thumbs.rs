@@ -34,7 +34,7 @@ pub fn color(i: &image::RgbaImage) -> ColorImage {
     ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i.as_raw())
 }
 
-fn make(db: &Option<Db>, p: &std::path::Path, m: i64, video: bool, meta: &std::sync::atomic::AtomicBool) -> Option<ColorImage> {
+fn make(db: &Option<Db>, p: &std::path::Path, m: i64, video: bool, meta: &std::sync::atomic::AtomicBool, cache: &Sender<(PathBuf, image::RgbImage)>) -> Option<ColorImage> {
     let f = file(p, m);
     if let Ok(i) = image::open(&f) {
         return Some(color(&i.into_rgba8()));
@@ -64,13 +64,19 @@ fn make(db: &Option<Db>, p: &std::path::Path, m: i64, video: bool, meta: &std::s
         let a = s[3] as u32;
         d.0 = [0, 1, 2].map(|c| ((s[c] as u32 * a + 0x30 * (255 - a)) / 255) as u8);
     }
-    let tmp = f.with_extension(format!("{:?}.tmp", std::thread::current().id()).replace(['(', ')'], ""));
+    let out = ColorImage::from_rgb([rgb.width() as usize, rgb.height() as usize], rgb.as_raw());
+    let _ = cache.send((f, rgb));
+    Some(out)
+}
+
+/// Écrit le cache à part : un disque lent ou un antivirus ne retarde jamais l'affichage.
+fn store((f, rgb): (PathBuf, image::RgbImage)) {
+    let tmp = f.with_extension("tmp");
     if let Ok(o) = std::fs::File::create(&tmp)
         && image::codecs::jpeg::JpegEncoder::new_with_quality(std::io::BufWriter::new(o), 88).encode_image(&rgb).is_ok()
     {
         let _ = std::fs::rename(&tmp, &f);
     }
-    Some(color(&image::DynamicImage::ImageRgb8(rgb).into_rgba8()))
 }
 
 impl Thumbs {
@@ -79,8 +85,10 @@ impl Thumbs {
         let (photos, videos): (Queue, Queue) = Default::default();
         let meta = Arc::new(std::sync::atomic::AtomicBool::new(false));
         let n = std::thread::available_parallelism().map(|n| n.get() / 2).unwrap_or(2).clamp(2, 4);
+        let (cache, writes) = crossbeam_channel::bounded(256);
+        std::thread::spawn(move || writes.into_iter().for_each(store));
         let spawn = |q: &Queue, video: bool, tx: &Sender<_>| {
-            let (q, tx, ctx, meta) = (q.clone(), tx.clone(), ctx.clone(), meta.clone());
+            let (q, tx, ctx, meta, cache) = (q.clone(), tx.clone(), ctx.clone(), meta.clone(), cache.clone());
             std::thread::spawn(move || {
                 let db = Db::open().ok();
                 loop {
@@ -94,7 +102,7 @@ impl Thumbs {
                             g = q.1.wait(g).unwrap();
                         }
                     };
-                    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make(&db, &p, m, video, &meta)));
+                    let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| make(&db, &p, m, video, &meta, &cache)));
                     if tx.send((id, r.ok().flatten())).is_err() {
                         return;
                     }

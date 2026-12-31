@@ -27,9 +27,10 @@ fn main() -> eframe::Result {
     if let Ok(i) = icon {
         vp = vp.with_icon(i);
     }
-    // Essais automatisés : position imposée (« x,y »), sans prendre le focus.
-    if let Some((x, y)) = std::env::var("RUSTALGIA_WINDOW").ok().as_deref().and_then(|v| v.split_once(',')) {
-        vp = vp.with_position([x.parse().unwrap_or(0.0), y.parse().unwrap_or(0.0)]).with_active(false);
+    // Essais automatisés : « x,y,largeur,hauteur » imposés, sans prendre le focus.
+    let place: Vec<f32> = std::env::var("RUSTALGIA_WINDOW").unwrap_or_default().split(',').filter_map(|v| v.parse().ok()).collect();
+    if let [x, y, w, h] = place[..] {
+        vp = vp.with_position([x, y]).with_inner_size([w, h]).with_active(false);
     }
     let centered = vp.position.is_none();
     let opts = eframe::NativeOptions { viewport: vp, centered, ..Default::default() };
